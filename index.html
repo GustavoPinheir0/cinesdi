@@ -1,363 +1,406 @@
-import React, { useState, useMemo } from 'react';
-import { Film, Star, DollarSign, TrendingUp, Search, X, Globe, User, Crown } from 'lucide-react';
-
-// --- DADOS REAIS DA PLANILHA (Atualizados com Indicações) ---
-const rawData = [
-  { id: 1, title: "The Lovely Bones", suggestedBy: "Arthur", imdb: 6.6, rt: "31%/52%", letterboxd: 3.4, leo: 3, arthur: 3, gustavo: 3, cinesdi: 3, genre: "Drama, Fantasia, Suspense", actors: "Saoirse Ronan, Mark Wahlberg", director: "Peter Jackson", budget: "$65 Milhões", boxOffice: "$93.6 Milhões", year: 2009 },
-  { id: 2, title: "Harry Potter e a Pedra Filosofal", suggestedBy: "Leonardo", imdb: 7.6, rt: "80%/82%", letterboxd: 3.8, leo: 3, arthur: 3.5, gustavo: 3.5, cinesdi: 3.33, genre: "Aventura, Família, Fantasia", actors: "Daniel Radcliffe, Rupert Grint", director: "Chris Columbus", budget: "$125 Milhões", boxOffice: "$1.028 Bilhão", year: 2001 },
-  { id: 3, title: "Déjà Vu", suggestedBy: "Gustavo", imdb: 7.1, rt: "55%/73%", letterboxd: 3.4, leo: 4, arthur: 4, gustavo: 4, cinesdi: 4, genre: "Ação, Crime, Ficção Científica", actors: "Denzel Washington, Paula Patton", director: "Tony Scott", budget: "$75 Milhões", boxOffice: "$180.5 Milhões", year: 2006 },
-  { id: 4, title: "Blue Velvet", suggestedBy: "Arthur", imdb: 7.7, rt: "91%/88%", letterboxd: 4.1, leo: 4, arthur: 5, gustavo: 4, cinesdi: 4.33, genre: "Crime, Drama, Mistério", actors: "Kyle MacLachlan, Isabella Rossellini", director: "David Lynch", budget: "$6 Milhões", boxOffice: "$8.6 Milhões", year: 1986 },
-  { id: 5, title: "Bahubali: The Beginning", suggestedBy: "Leonardo", imdb: 8.0, rt: "88%/84%", letterboxd: 3.2, leo: 3.5, arthur: 3, gustavo: 3.5, cinesdi: 3.33, genre: "Ação, Drama", actors: "Prabhas, Rana Daggubati", director: "S. S. Rajamouli", budget: "$25 Milhões", boxOffice: "$91 Milhões", year: 2015 },
-  { id: 6, title: "Team America: World Police", suggestedBy: "Gustavo", imdb: 7.2, rt: "77%/80%", letterboxd: 3.5, leo: 1, arthur: 5, gustavo: 4.5, cinesdi: 3.5, genre: "Ação, Comédia", actors: "Trey Parker, Matt Stone", director: "Trey Parker", budget: "$32 Milhões", boxOffice: "$51.1 Milhões", year: 2004 },
-  { id: 7, title: "Zardoz", suggestedBy: "Arthur", imdb: 5.8, rt: "49%/53%", letterboxd: 3.2, leo: 4, arthur: 4, gustavo: 4, cinesdi: 4, genre: "Fantasia, Ficção Científica", actors: "Sean Connery, Charlotte Rampling", director: "John Boorman", budget: "$1.57 Milhão", boxOffice: "$1.8 Milhão", year: 1974 },
-  { id: 8, title: "Zoolander", suggestedBy: "Leonardo", imdb: 6.5, rt: "64%/80%", letterboxd: 3.4, leo: 3.5, arthur: 3, gustavo: 3, cinesdi: 3.16, genre: "Comédia", actors: "Ben Stiller, Owen Wilson", director: "Ben Stiller", budget: "$28 Milhões", boxOffice: "$60.8 Milhões", year: 2001 },
-  { id: 9, title: "Total Recall", suggestedBy: "Gustavo", imdb: 7.5, rt: "81%/79%", letterboxd: 3.8, leo: 3.5, arthur: 4, gustavo: 4.5, cinesdi: 4, genre: "Ação, Ficção Científica", actors: "Arnold Schwarzenegger, Sharon Stone", director: "Paul Verhoeven", budget: "$65 Milhões", boxOffice: "$261.3 Milhões", year: 1990 },
-  { id: 10, title: "THX 1138", suggestedBy: "Arthur", imdb: 6.6, rt: "84%/73%", letterboxd: 3.4, leo: 1, arthur: 3, gustavo: 4, cinesdi: 2.66, genre: "Drama, Ficção Científica", actors: "Robert Duvall, Donald Pleasence", director: "George Lucas", budget: "$777 Mil", boxOffice: "$2.4 Milhões", year: 1971 },
-  { id: 11, title: "The Unbearable Weight of Massive Talent", suggestedBy: "Leonardo", imdb: 7.0, rt: "87%/76%", letterboxd: 3.3, leo: 4, arthur: 3.5, gustavo: 4, cinesdi: 3.83, genre: "Ação, Comédia", actors: "Nicolas Cage, Pedro Pascal", director: "Tom Gormican", budget: "$30 Milhões", boxOffice: "$29.1 Milhões", year: 2022 },
-  { id: 12, title: "TENET", suggestedBy: "Gustavo", imdb: 7.3, rt: "69%/76%", letterboxd: 3.4, leo: 3, arthur: 5, gustavo: 5, cinesdi: 4.33, genre: "Ação, Ficção Científica", actors: "John David Washington, Robert Pattinson", director: "Christopher Nolan", budget: "$205 Milhões", boxOffice: "$365.3 Milhões", year: 2020 }
-];
-
-// Cores dos Usuários (Consistente em todo o App)
-const USER_COLORS = {
-  Arthur: "text-red-500 border-red-500 bg-red-500/10",
-  Leonardo: "text-blue-500 border-blue-500 bg-blue-500/10",
-  Gustavo: "text-green-500 border-green-500 bg-green-500/10"
-};
-
-// --- COMPONENTES VISUAIS CRIATIVOS ---
-
-const PopcornBucket = ({ percentage, label }) => {
-  const popcornKernels = useMemo(() => {
-    return Array.from({ length: 20 }).map((_, i) => ({
-      cx: 20 + Math.random() * 60,
-      cy: 10 + Math.random() * 20,
-      r: 3 + Math.random() * 3,
-      rotate: Math.random() * 360
-    }));
-  }, []);
-
-  return (
-    <div className="relative flex flex-col items-center group">
-      <svg viewBox="0 0 100 120" className="w-24 h-24 md:w-32 md:h-32 drop-shadow-xl transition-transform transform group-hover:scale-110 duration-300">
-        <path d="M20 110 L10 30 L90 30 L80 110 Z" fill="#e11d48" stroke="#9f1239" strokeWidth="2" />
-        <path d="M25 110 L18 30 M40 110 L36 30 M55 110 L54 30 M70 110 L72 30" stroke="white" strokeWidth="3" opacity="0.6" />
-        <g fill="#fef3c7" stroke="#d97706" strokeWidth="0.5">
-             {popcornKernels.slice(0, 10).map((k, i) => (
-                 <circle key={i} cx={k.cx} cy={k.cy + (100 - percentage)} r={k.r} />
-             ))}
-        </g>
-        <mask id={`fillMask-${label}`}>
-             <rect x="0" y={110 - (percentage * 0.8)} width="100" height={percentage * 0.8} fill="white" />
-        </mask>
-        <path d="M20 110 L10 30 L90 30 L80 110 Z" fill="url(#grad1)" opacity="0.3" />
-        <defs>
-          <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" style={{stopColor:'black', stopOpacity:0.4}} />
-            <stop offset="50%" style={{stopColor:'white', stopOpacity:0.1}} />
-            <stop offset="100%" style={{stopColor:'black', stopOpacity:0.4}} />
-          </linearGradient>
-        </defs>
-        {percentage > 80 && (
-             <g fill="#fef3c7" stroke="#d97706" strokeWidth="0.5" className="animate-bounce-slow">
-                 {popcornKernels.slice(10, 20).map((k, i) => (
-                     <circle key={`top-${i}`} cx={k.cx} cy={k.cy} r={k.r} />
-                 ))}
-             </g>
-        )}
-        <text x="50" y="80" textAnchor="middle" fill="white" fontSize="22" fontWeight="bold" fontFamily="sans-serif">
-            {percentage}%
-        </text>
-      </svg>
-      <span className="mt-2 text-xs md:text-sm font-bold text-slate-300 uppercase tracking-widest">{label}</span>
-    </div>
-  );
-};
-
-const RatingComparison = ({ movie }) => {
-  const cinesdiScore = (movie.cinesdi * 2).toFixed(1);
-  const imdbScore = movie.imdb.toFixed(1);
-  const [rtCriticStr] = movie.rt.split('/');
-  const rtCritic = (parseInt(rtCriticStr) / 10).toFixed(1);
-  
-  const diff = (cinesdiScore - imdbScore).toFixed(1);
-  const isControversial = Math.abs(diff) > 2.0;
-
-  return (
-    <div className="mt-4 pt-4 border-t border-slate-300/30">
-      <div className="flex justify-between items-center mb-2">
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1">
-          <Globe size={10} /> Cinesdi vs O Mundo (0-10)
-        </h4>
-        {isControversial && (
-            <span className="bg-purple-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase animate-pulse">
-                Polêmico
-            </span>
-        )}
-      </div>
-      
-      <div className="space-y-2 font-mono text-xs">
-        <div className="flex items-center gap-2">
-            <span className="w-12 text-right font-bold text-yellow-600">CINESDI</span>
-            <div className="flex-1 bg-slate-300 h-2 rounded-full overflow-hidden">
-                <div className="h-full bg-yellow-500" style={{ width: `${cinesdiScore * 10}%` }}></div>
-            </div>
-            <span className="w-6 font-bold text-slate-700">{cinesdiScore}</span>
-        </div>
-        <div className="flex items-center gap-2">
-            <span className="w-12 text-right font-bold text-slate-500">IMDb</span>
-            <div className="flex-1 bg-slate-300 h-2 rounded-full overflow-hidden">
-                <div className="h-full bg-blue-500 opacity-80" style={{ width: `${imdbScore * 10}%` }}></div>
-            </div>
-            <span className="w-6 text-slate-500">{imdbScore}</span>
-        </div>
-        <div className="flex items-center gap-2">
-            <span className="w-12 text-right font-bold text-slate-500">RT(Crít)</span>
-            <div className="flex-1 bg-slate-300 h-2 rounded-full overflow-hidden">
-                <div className={`h-full opacity-80 ${rtCritic >= 6 ? 'bg-red-500' : 'bg-green-800'}`} style={{ width: `${rtCritic * 10}%` }}></div>
-            </div>
-            <span className="w-6 text-slate-500">{rtCritic}</span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const TicketCard = ({ movie }) => {
-  const parseMoney = (str) => {
-      if (!str) return 0;
-      if (str.includes("Bilhão")) return 100; 
-      const num = parseFloat(str.replace(/[^0-9.]/g, ''));
-      if (str.includes("Milhões")) return Math.min(num, 100);
-      return 5; 
-  };
-
-  const budgetW = parseMoney(movie.budget);
-  const boxOfficeW = parseMoney(movie.boxOffice);
-  const isFlop = boxOfficeW < budgetW;
-  
-  // Cor baseada no "Sugestor"
-  const suggestorStyle = USER_COLORS[movie.suggestedBy] || "text-slate-500 border-slate-500 bg-slate-500/10";
-
-  return (
-    <div className="relative w-full bg-[#e2e2e2] text-slate-800 rounded-lg shadow-lg overflow-hidden hover:-translate-y-1 transition-transform duration-300 flex flex-col md:flex-row min-h-[280px]">
-      <div className="absolute -left-3 top-1/2 w-6 h-6 bg-slate-900 rounded-full z-10"></div>
-      <div className="absolute -right-3 top-1/2 w-6 h-6 bg-slate-900 rounded-full z-10"></div>
-      
-      {/* Lado Esquerdo: "Capa" */}
-      <div className="bg-slate-800 text-white p-4 md:w-1/3 flex flex-col justify-center relative border-r-2 border-dashed border-slate-400 shrink-0">
-         <div className="absolute top-2 left-2 bg-yellow-500 text-black text-xs font-bold px-2 py-0.5 rounded rotate-[-10deg] shadow-sm z-20">
-            ADMIT ONE
-         </div>
-         <Film size={32} className="text-slate-500 mb-2 mx-auto opacity-20 absolute" />
-         <h3 className="text-lg font-black leading-tight text-center uppercase z-10">{movie.title}</h3>
-         <div className="text-center text-xs text-slate-400 mt-1 z-10">{movie.director}</div>
-         <div className="text-center text-xs text-slate-500 z-10">{movie.year}</div>
-         
-         <div className="mt-4 flex justify-center gap-1 z-10">
-             {[1,2,3,4,5].map(s => (
-                 <Star key={s} size={12} className={s <= Math.round(movie.cinesdi) ? "fill-yellow-400 text-yellow-400" : "text-slate-600"} />
-             ))}
-         </div>
-         <div className="text-center text-[10px] text-slate-400 mt-1 font-mono">
-            <span className="text-yellow-500 font-bold">{(movie.cinesdi * 2).toFixed(1)}</span> / 10
-         </div>
-
-         {/* SELO DE CURADORIA (NOVA FEATURE) */}
-         <div className={`mt-4 mx-auto px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${suggestorStyle} z-10 flex items-center gap-1 w-fit`}>
-            <User size={10} />
-            {movie.suggestedBy.toUpperCase()}
-         </div>
-      </div>
-
-      {/* Lado Direito */}
-      <div className="p-4 flex-1 flex flex-col bg-[url('https://www.transparenttextures.com/patterns/cardboard.png')]">
-        <div className="flex flex-wrap gap-1 mb-3">
-            {movie.genre.split(',').map(g => (
-                <span key={g} className="px-2 py-0.5 bg-slate-300 text-slate-700 text-[10px] font-bold uppercase tracking-wider rounded-sm">
-                    {g.trim()}
-                </span>
-            ))}
-        </div>
-        
-        <div className="grid grid-cols-3 gap-2 mb-2">
-            {[
-                { name: 'Leo', score: movie.leo, color: 'text-blue-700' },
-                { name: 'Arthur', score: movie.arthur, color: 'text-red-700' },
-                { name: 'Gustavo', score: movie.gustavo, color: 'text-green-700' }
-            ].map(person => (
-                <div key={person.name} className="flex flex-col items-center bg-white/50 p-1 rounded">
-                    <span className="text-[9px] uppercase font-bold text-slate-500">{person.name}</span>
-                    <span className={`text-lg font-black ${person.color}`}>{person.score}</span>
-                </div>
-            ))}
-        </div>
-
-        <RatingComparison movie={movie} />
-
-        <div className="mt-auto pt-3">
-             <div className="h-1.5 w-full bg-slate-300 rounded-full overflow-hidden flex relative">
-                <div className="h-full bg-slate-600 absolute top-0 left-0 z-10 opacity-80" style={{width: `${Math.min(budgetW, 100)}%`}} />
-                <div className={`h-full absolute top-0 left-0 opacity-90 ${isFlop ? 'bg-red-500' : 'bg-green-500'}`} style={{width: `${Math.min(boxOfficeW, 100)}%`}} />
-            </div>
-             <div className="flex justify-between text-[8px] text-slate-500 mt-0.5 uppercase tracking-wider font-bold">
-                <span>Orçamento</span>
-                <span>Bilheteria</span>
-            </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default function MovieClubCreative() {
-  const [filter, setFilter] = useState("");
-  const [sortBy, setSortBy] = useState("recent");
-
-  // Calcula quem tem a melhor média de indicações
-  const curatorStats = useMemo(() => {
-    const stats = {
-      Arthur: { total: 0, sum: 0 },
-      Leonardo: { total: 0, sum: 0 },
-      Gustavo: { total: 0, sum: 0 }
-    };
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinesdi Club - Painel Interativo</title>
     
-    rawData.forEach(m => {
-      if(stats[m.suggestedBy]) {
-        stats[m.suggestedBy].total += 1;
-        stats[m.suggestedBy].sum += m.cinesdi;
-      }
-    });
-
-    // Encontrar o vencedor
-    let winner = { name: "", avg: 0 };
-    Object.entries(stats).forEach(([name, data]) => {
-      const avg = data.total > 0 ? data.sum / data.total : 0;
-      if (avg > winner.avg) winner = { name, avg };
-    });
+    <!-- Tailwind CSS (Estilos) -->
+    <script src="https://cdn.tailwindcss.com"></script>
     
-    return winner;
-  }, []);
+    <!-- React e ReactDOM (Motor do App) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel (Tradutor de código) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-  const processedData = useMemo(() => {
-    let data = [...rawData];
-    if (filter) {
-        data = data.filter(m => 
-            m.title.toLowerCase().includes(filter.toLowerCase()) || 
-            m.genre.toLowerCase().includes(filter.toLowerCase()) ||
-            m.suggestedBy.toLowerCase().includes(filter.toLowerCase()) // Filtra também pelo nome de quem sugeriu
-        );
-    }
-    if (sortBy === "rating") data.sort((a, b) => b.cinesdi - a.cinesdi);
-    if (sortBy === "boxoffice") {
-        const getVal = (s) => s.includes("Bilhão") ? 1000 : parseFloat(s.replace(/[^0-9.]/g, ''));
-        data.sort((a, b) => getVal(b.boxOffice) - getVal(a.boxOffice));
-    }
-    if (sortBy === "controversy") {
-         data.sort((a, b) => Math.abs((b.cinesdi*2) - b.imdb) - Math.abs((a.cinesdi*2) - a.imdb));
-    }
-    return data;
-  }, [filter, sortBy]);
+    <!-- Estilos extras para animações -->
+    <style>
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(5%); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 3s infinite;
+        }
+        body {
+            background-color: #1a1a1a;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
 
-  const avgCinesdi = (rawData.reduce((acc, curr) => acc + curr.cinesdi, 0) / rawData.length).toFixed(1);
-  const avgLeo = (rawData.reduce((acc, curr) => acc + curr.leo, 0) / rawData.length).toFixed(1);
-  const avgArthur = (rawData.reduce((acc, curr) => acc + curr.arthur, 0) / rawData.length).toFixed(1);
-  const avgGustavo = (rawData.reduce((acc, curr) => acc + curr.gustavo, 0) / rawData.length).toFixed(1);
+    <script type="text/babel">
+        const { useState, useMemo } = React;
 
-  return (
-    <div className="min-h-screen bg-[#1a1a1a] text-slate-200 font-sans selection:bg-yellow-500 selection:text-black pb-12 overflow-x-hidden">
-      
-      <div className="bg-gradient-to-b from-black to-[#1a1a1a] py-8 px-4 border-b border-slate-800 relative overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-24 h-64 bg-white opacity-5 blur-3xl transform -rotate-12 pointer-events-none"></div>
-        <div className="absolute top-0 right-1/4 w-24 h-64 bg-white opacity-5 blur-3xl transform rotate-12 pointer-events-none"></div>
-        
-        <div className="max-w-6xl mx-auto text-center relative z-10">
-            <div className="inline-flex items-center justify-center p-3 rounded-full bg-yellow-500/10 border border-yellow-500/30 mb-4">
-                <Film size={32} className="text-yellow-500" />
-            </div>
-            <h1 className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-yellow-500 to-yellow-600 tracking-tighter mb-2 drop-shadow-lg">
-                CINESDI CLUB
-            </h1>
-            <p className="text-slate-400 text-sm md:text-base font-light tracking-widest uppercase">
-                Estatísticas & Críticas da Página 1
-            </p>
-        </div>
-      </div>
+        // --- ÍCONES (SVG Inline para não depender de biblioteca externa) ---
+        const Icons = {
+            Film: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>,
+            Star: ({ size, className, fill }) => <svg xmlns="http://www.w3.org/2000/svg" width={size || 24} height={size || 24} viewBox="0 0 24 24" fill={fill || "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+            DollarSign: ({ size }) => <svg xmlns="http://www.w3.org/2000/svg" width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
+            TrendingUp: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+            Search: ({ size, className }) => <svg xmlns="http://www.w3.org/2000/svg" width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+            X: ({ size }) => <svg xmlns="http://www.w3.org/2000/svg" width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 18 18"/></svg>,
+            Globe: ({ size }) => <svg xmlns="http://www.w3.org/2000/svg" width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>,
+            User: ({ size }) => <svg xmlns="http://www.w3.org/2000/svg" width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+            Crown: ({ size, className }) => <svg xmlns="http://www.w3.org/2000/svg" width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+        };
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        
-        {/* BANNER DO CURADOR DE OURO */}
-        <div className="mb-12 flex flex-col md:flex-row gap-6">
-            {/* Baldes de Pipoca (Esquerda) */}
-            <div className="flex-1 bg-[#252525] p-8 rounded-2xl shadow-2xl border border-slate-800 relative overflow-hidden">
-                <h2 className="flex items-center gap-2 text-xl font-bold text-white mb-6 border-l-4 border-yellow-500 pl-3 relative z-10">
-                    <TrendingUp className="text-yellow-500" />
-                    O Veredito dos Membros
-                </h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
-                    <PopcornBucket percentage={Math.round((avgCinesdi/5)*100)} label="Geral" />
-                    <div className="opacity-80 scale-90 hover:scale-100 transition-transform"><PopcornBucket percentage={Math.round((avgLeo/5)*100)} label="Leo" /></div>
-                    <div className="opacity-80 scale-90 hover:scale-100 transition-transform"><PopcornBucket percentage={Math.round((avgArthur/5)*100)} label="Arthur" /></div>
-                    <div className="opacity-80 scale-90 hover:scale-100 transition-transform"><PopcornBucket percentage={Math.round((avgGustavo/5)*100)} label="Gustavo" /></div>
-                </div>
-            </div>
+        // --- DADOS REAIS DA PLANILHA ---
+        const rawData = [
+          { id: 1, title: "The Lovely Bones", suggestedBy: "Arthur", imdb: 6.6, rt: "31%/52%", letterboxd: 3.4, leo: 3, arthur: 3, gustavo: 3, cinesdi: 3, genre: "Drama, Fantasia, Suspense", actors: "Saoirse Ronan, Mark Wahlberg", director: "Peter Jackson", budget: "$65 Milhões", boxOffice: "$93.6 Milhões", year: 2009 },
+          { id: 2, title: "Harry Potter e a Pedra Filosofal", suggestedBy: "Leonardo", imdb: 7.6, rt: "80%/82%", letterboxd: 3.8, leo: 3, arthur: 3.5, gustavo: 3.5, cinesdi: 3.33, genre: "Aventura, Família, Fantasia", actors: "Daniel Radcliffe, Rupert Grint", director: "Chris Columbus", budget: "$125 Milhões", boxOffice: "$1.028 Bilhão", year: 2001 },
+          { id: 3, title: "Déjà Vu", suggestedBy: "Gustavo", imdb: 7.1, rt: "55%/73%", letterboxd: 3.4, leo: 4, arthur: 4, gustavo: 4, cinesdi: 4, genre: "Ação, Crime, Ficção Científica", actors: "Denzel Washington, Paula Patton", director: "Tony Scott", budget: "$75 Milhões", boxOffice: "$180.5 Milhões", year: 2006 },
+          { id: 4, title: "Blue Velvet", suggestedBy: "Arthur", imdb: 7.7, rt: "91%/88%", letterboxd: 4.1, leo: 4, arthur: 5, gustavo: 4, cinesdi: 4.33, genre: "Crime, Drama, Mistério", actors: "Kyle MacLachlan, Isabella Rossellini", director: "David Lynch", budget: "$6 Milhões", boxOffice: "$8.6 Milhões", year: 1986 },
+          { id: 5, title: "Bahubali: The Beginning", suggestedBy: "Leonardo", imdb: 8.0, rt: "88%/84%", letterboxd: 3.2, leo: 3.5, arthur: 3, gustavo: 3.5, cinesdi: 3.33, genre: "Ação, Drama", actors: "Prabhas, Rana Daggubati", director: "S. S. Rajamouli", budget: "$25 Milhões", boxOffice: "$91 Milhões", year: 2015 },
+          { id: 6, title: "Team America: World Police", suggestedBy: "Gustavo", imdb: 7.2, rt: "77%/80%", letterboxd: 3.5, leo: 1, arthur: 5, gustavo: 4.5, cinesdi: 3.5, genre: "Ação, Comédia", actors: "Trey Parker, Matt Stone", director: "Trey Parker", budget: "$32 Milhões", boxOffice: "$51.1 Milhões", year: 2004 },
+          { id: 7, title: "Zardoz", suggestedBy: "Arthur", imdb: 5.8, rt: "49%/53%", letterboxd: 3.2, leo: 4, arthur: 4, gustavo: 4, cinesdi: 4, genre: "Fantasia, Ficção Científica", actors: "Sean Connery, Charlotte Rampling", director: "John Boorman", budget: "$1.57 Milhão", boxOffice: "$1.8 Milhão", year: 1974 },
+          { id: 8, title: "Zoolander", suggestedBy: "Leonardo", imdb: 6.5, rt: "64%/80%", letterboxd: 3.4, leo: 3.5, arthur: 3, gustavo: 3, cinesdi: 3.16, genre: "Comédia", actors: "Ben Stiller, Owen Wilson", director: "Ben Stiller", budget: "$28 Milhões", boxOffice: "$60.8 Milhões", year: 2001 },
+          { id: 9, title: "Total Recall", suggestedBy: "Gustavo", imdb: 7.5, rt: "81%/79%", letterboxd: 3.8, leo: 3.5, arthur: 4, gustavo: 4.5, cinesdi: 4, genre: "Ação, Ficção Científica", actors: "Arnold Schwarzenegger, Sharon Stone", director: "Paul Verhoeven", budget: "$65 Milhões", boxOffice: "$261.3 Milhões", year: 1990 },
+          { id: 10, title: "THX 1138", suggestedBy: "Arthur", imdb: 6.6, rt: "84%/73%", letterboxd: 3.4, leo: 1, arthur: 3, gustavo: 4, cinesdi: 2.66, genre: "Drama, Ficção Científica", actors: "Robert Duvall, Donald Pleasence", director: "George Lucas", budget: "$777 Mil", boxOffice: "$2.4 Milhões", year: 1971 },
+          { id: 11, title: "The Unbearable Weight of Massive Talent", suggestedBy: "Leonardo", imdb: 7.0, rt: "87%/76%", letterboxd: 3.3, leo: 4, arthur: 3.5, gustavo: 4, cinesdi: 3.83, genre: "Ação, Comédia", actors: "Nicolas Cage, Pedro Pascal", director: "Tom Gormican", budget: "$30 Milhões", boxOffice: "$29.1 Milhões", year: 2022 },
+          { id: 12, title: "TENET", suggestedBy: "Gustavo", imdb: 7.3, rt: "69%/76%", letterboxd: 3.4, leo: 3, arthur: 5, gustavo: 5, cinesdi: 4.33, genre: "Ação, Ficção Científica", actors: "John David Washington, Robert Pattinson", director: "Christopher Nolan", budget: "$205 Milhões", boxOffice: "$365.3 Milhões", year: 2020 }
+        ];
 
-            {/* Curador de Ouro (Direita) */}
-            <div className="md:w-1/3 bg-gradient-to-br from-yellow-600 to-yellow-800 p-8 rounded-2xl shadow-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
-                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/diagmonds-light.png')] opacity-20"></div>
-                <div className="bg-white/20 p-4 rounded-full mb-4 backdrop-blur-sm shadow-inner">
-                    <Crown size={48} className="text-white drop-shadow-lg" />
-                </div>
-                <h3 className="text-yellow-100 uppercase text-xs font-bold tracking-widest mb-1">Curador de Ouro</h3>
-                <div className="text-3xl font-black text-white mb-2">{curatorStats.name}</div>
-                <p className="text-yellow-100/80 text-sm leading-tight">
-                    As indicações dele têm a maior média de aprovação do clube ({curatorStats.avg.toFixed(2)}/5)!
-                </p>
-            </div>
-        </div>
+        const USER_COLORS = {
+          Arthur: "text-red-500 border-red-500 bg-red-500/10",
+          Leonardo: "text-blue-500 border-blue-500 bg-blue-500/10",
+          Gustavo: "text-green-500 border-green-500 bg-green-500/10"
+        };
 
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8 sticky top-2 z-20 bg-[#1a1a1a]/90 backdrop-blur-md p-4 rounded-xl border border-slate-800 shadow-xl">
-             <div className="relative w-full md:w-96">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                <input 
-                    type="text" 
-                    placeholder="Buscar filme, gênero, quem indicou..." 
-                    className="w-full bg-black border border-slate-700 text-white rounded-full py-2 pl-10 pr-4 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none transition-all"
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                />
-                {filter && (
-                    <button onClick={() => setFilter('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white">
-                        <X size={14} />
-                    </button>
+        // --- COMPONENTES ---
+
+        const PopcornBucket = ({ percentage, label }) => {
+          const popcornKernels = useMemo(() => {
+            return Array.from({ length: 20 }).map((_, i) => ({
+              cx: 20 + Math.random() * 60,
+              cy: 10 + Math.random() * 20,
+              r: 3 + Math.random() * 3,
+              rotate: Math.random() * 360
+            }));
+          }, []);
+
+          return (
+            <div className="relative flex flex-col items-center group">
+              <svg viewBox="0 0 100 120" className="w-24 h-24 md:w-32 md:h-32 drop-shadow-xl transition-transform transform group-hover:scale-110 duration-300">
+                <path d="M20 110 L10 30 L90 30 L80 110 Z" fill="#e11d48" stroke="#9f1239" strokeWidth="2" />
+                <path d="M25 110 L18 30 M40 110 L36 30 M55 110 L54 30 M70 110 L72 30" stroke="white" strokeWidth="3" opacity="0.6" />
+                <g fill="#fef3c7" stroke="#d97706" strokeWidth="0.5">
+                     {popcornKernels.slice(0, 10).map((k, i) => (
+                         <circle key={i} cx={k.cx} cy={k.cy + (100 - percentage)} r={k.r} />
+                     ))}
+                </g>
+                <mask id={`fillMask-${label}`}>
+                     <rect x="0" y={110 - (percentage * 0.8)} width="100" height={percentage * 0.8} fill="white" />
+                </mask>
+                <path d="M20 110 L10 30 L90 30 L80 110 Z" fill="url(#grad1)" opacity="0.3" />
+                <defs>
+                  <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style={{stopColor:'black', stopOpacity:0.4}} />
+                    <stop offset="50%" style={{stopColor:'white', stopOpacity:0.1}} />
+                    <stop offset="100%" style={{stopColor:'black', stopOpacity:0.4}} />
+                  </linearGradient>
+                </defs>
+                {percentage > 80 && (
+                     <g fill="#fef3c7" stroke="#d97706" strokeWidth="0.5" className="animate-bounce-slow">
+                         {popcornKernels.slice(10, 20).map((k, i) => (
+                             <circle key={`top-${i}`} cx={k.cx} cy={k.cy} r={k.r} />
+                         ))}
+                     </g>
                 )}
-             </div>
+                <text x="50" y="80" textAnchor="middle" fill="white" fontSize="22" fontWeight="bold" fontFamily="sans-serif">
+                    {percentage}%
+                </text>
+              </svg>
+              <span className="mt-2 text-xs md:text-sm font-bold text-slate-300 uppercase tracking-widest">{label}</span>
+            </div>
+          );
+        };
 
-             <div className="flex gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
-                <button onClick={() => setSortBy("recent")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors ${sortBy === 'recent' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>Recentes</button>
-                <button onClick={() => setSortBy("rating")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors ${sortBy === 'rating' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>Melhor Nota</button>
-                <button onClick={() => setSortBy("controversy")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors ${sortBy === 'controversy' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>Mais Polêmicos</button>
-                <button onClick={() => setSortBy("boxoffice")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-1 ${sortBy === 'boxoffice' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}><DollarSign size={14}/> Bilheteria</button>
-             </div>
-        </div>
+        const RatingComparison = ({ movie }) => {
+          const cinesdiScore = (movie.cinesdi * 2).toFixed(1);
+          const imdbScore = movie.imdb.toFixed(1);
+          const [rtCriticStr] = movie.rt.split('/');
+          const rtCritic = (parseInt(rtCriticStr) / 10).toFixed(1);
+          
+          const diff = (cinesdiScore - imdbScore).toFixed(1);
+          const isControversial = Math.abs(diff) > 2.0;
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {processedData.length > 0 ? (
-                processedData.map(movie => (
-                    <TicketCard key={movie.id} movie={movie} />
-                ))
-            ) : (
-                <div className="col-span-full text-center py-20 text-slate-500">
-                    <Film size={48} className="mx-auto mb-4 opacity-20" />
-                    <p>Nenhum filme encontrado.</p>
+          return (
+            <div className="mt-4 pt-4 border-t border-slate-300/30">
+              <div className="flex justify-between items-center mb-2">
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1">
+                  <Icons.Globe size={10} /> Cinesdi vs O Mundo (0-10)
+                </h4>
+                {isControversial && (
+                    <span className="bg-purple-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase animate-pulse">
+                        Polêmico
+                    </span>
+                )}
+              </div>
+              
+              <div className="space-y-2 font-mono text-xs">
+                <div className="flex items-center gap-2">
+                    <span className="w-12 text-right font-bold text-yellow-600">CINESDI</span>
+                    <div className="flex-1 bg-slate-300 h-2 rounded-full overflow-hidden">
+                        <div className="h-full bg-yellow-500" style={{ width: `${cinesdiScore * 10}%` }}></div>
+                    </div>
+                    <span className="w-6 font-bold text-slate-700">{cinesdiScore}</span>
                 </div>
-            )}
-        </div>
+                <div className="flex items-center gap-2">
+                    <span className="w-12 text-right font-bold text-slate-500">IMDb</span>
+                    <div className="flex-1 bg-slate-300 h-2 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-500 opacity-80" style={{ width: `${imdbScore * 10}%` }}></div>
+                    </div>
+                    <span className="w-6 text-slate-500">{imdbScore}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="w-12 text-right font-bold text-slate-500">RT(Crít)</span>
+                    <div className="flex-1 bg-slate-300 h-2 rounded-full overflow-hidden">
+                        <div className={`h-full opacity-80 ${rtCritic >= 6 ? 'bg-red-500' : 'bg-green-800'}`} style={{ width: `${rtCritic * 10}%` }}></div>
+                    </div>
+                    <span className="w-6 text-slate-500">{rtCritic}</span>
+                </div>
+              </div>
+            </div>
+          );
+        };
 
-        <div className="mt-20 text-center border-t border-slate-800 pt-8">
-            <p className="text-xs text-slate-600 uppercase tracking-[0.2em] mb-2">Produced by</p>
-            <h3 className="text-xl font-bold text-slate-500">CINESDI PRODUCTIONS</h3>
-        </div>
-      </main>
-    </div>
-  );
-}
+        const TicketCard = ({ movie }) => {
+          const parseMoney = (str) => {
+              if (!str) return 0;
+              if (str.includes("Bilhão")) return 100; 
+              const num = parseFloat(str.replace(/[^0-9.]/g, ''));
+              if (str.includes("Milhões")) return Math.min(num, 100);
+              return 5; 
+          };
+
+          const budgetW = parseMoney(movie.budget);
+          const boxOfficeW = parseMoney(movie.boxOffice);
+          const isFlop = boxOfficeW < budgetW;
+          
+          const suggestorStyle = USER_COLORS[movie.suggestedBy] || "text-slate-500 border-slate-500 bg-slate-500/10";
+
+          return (
+            <div className="relative w-full bg-[#e2e2e2] text-slate-800 rounded-lg shadow-lg overflow-hidden hover:-translate-y-1 transition-transform duration-300 flex flex-col md:flex-row min-h-[280px]">
+              <div className="absolute -left-3 top-1/2 w-6 h-6 bg-slate-900 rounded-full z-10"></div>
+              <div className="absolute -right-3 top-1/2 w-6 h-6 bg-slate-900 rounded-full z-10"></div>
+              
+              <div className="bg-slate-800 text-white p-4 md:w-1/3 flex flex-col justify-center relative border-r-2 border-dashed border-slate-400 shrink-0">
+                 <div className="absolute top-2 left-2 bg-yellow-500 text-black text-xs font-bold px-2 py-0.5 rounded rotate-[-10deg] shadow-sm z-20">
+                    ADMIT ONE
+                 </div>
+                 <div className="text-slate-500 mb-2 mx-auto opacity-20 absolute"><Icons.Film size={32} /></div>
+                 <h3 className="text-lg font-black leading-tight text-center uppercase z-10">{movie.title}</h3>
+                 <div className="text-center text-xs text-slate-400 mt-1 z-10">{movie.director}</div>
+                 <div className="text-center text-xs text-slate-500 z-10">{movie.year}</div>
+                 
+                 <div className="mt-4 flex justify-center gap-1 z-10">
+                     {[1,2,3,4,5].map(s => (
+                         <Icons.Star key={s} size={12} className={s <= Math.round(movie.cinesdi) ? "fill-yellow-400 text-yellow-400" : "text-slate-600"} fill={s <= Math.round(movie.cinesdi) ? "currentColor" : "none"} />
+                     ))}
+                 </div>
+                 <div className="text-center text-[10px] text-slate-400 mt-1 font-mono">
+                    <span className="text-yellow-500 font-bold">{(movie.cinesdi * 2).toFixed(1)}</span> / 10
+                 </div>
+
+                 <div className={`mt-4 mx-auto px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${suggestorStyle} z-10 flex items-center gap-1 w-fit`}>
+                    <Icons.User size={10} />
+                    {movie.suggestedBy.toUpperCase()}
+                 </div>
+              </div>
+
+              <div className="p-4 flex-1 flex flex-col bg-[url('https://www.transparenttextures.com/patterns/cardboard.png')]">
+                <div className="flex flex-wrap gap-1 mb-3">
+                    {movie.genre.split(',').map(g => (
+                        <span key={g} className="px-2 py-0.5 bg-slate-300 text-slate-700 text-[10px] font-bold uppercase tracking-wider rounded-sm">
+                            {g.trim()}
+                        </span>
+                    ))}
+                </div>
+                
+                <div className="grid grid-cols-3 gap-2 mb-2">
+                    {[
+                        { name: 'Leo', score: movie.leo, color: 'text-blue-700' },
+                        { name: 'Arthur', score: movie.arthur, color: 'text-red-700' },
+                        { name: 'Gustavo', score: movie.gustavo, color: 'text-green-700' }
+                    ].map(person => (
+                        <div key={person.name} className="flex flex-col items-center bg-white/50 p-1 rounded">
+                            <span className="text-[9px] uppercase font-bold text-slate-500">{person.name}</span>
+                            <span className={`text-lg font-black ${person.color}`}>{person.score}</span>
+                        </div>
+                    ))}
+                </div>
+
+                <RatingComparison movie={movie} />
+
+                <div className="mt-auto pt-3">
+                     <div className="h-1.5 w-full bg-slate-300 rounded-full overflow-hidden flex relative">
+                        <div className="h-full bg-slate-600 absolute top-0 left-0 z-10 opacity-80" style={{width: `${Math.min(budgetW, 100)}%`}} />
+                        <div className={`h-full absolute top-0 left-0 opacity-90 ${isFlop ? 'bg-red-500' : 'bg-green-500'}`} style={{width: `${Math.min(boxOfficeW, 100)}%`}} />
+                    </div>
+                     <div className="flex justify-between text-[8px] text-slate-500 mt-0.5 uppercase tracking-wider font-bold">
+                        <span>Orçamento</span>
+                        <span>Bilheteria</span>
+                    </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        function MovieClubCreative() {
+          const [filter, setFilter] = useState("");
+          const [sortBy, setSortBy] = useState("recent");
+
+          const curatorStats = useMemo(() => {
+            const stats = {
+              Arthur: { total: 0, sum: 0 },
+              Leonardo: { total: 0, sum: 0 },
+              Gustavo: { total: 0, sum: 0 }
+            };
+            
+            rawData.forEach(m => {
+              if(stats[m.suggestedBy]) {
+                stats[m.suggestedBy].total += 1;
+                stats[m.suggestedBy].sum += m.cinesdi;
+              }
+            });
+
+            let winner = { name: "", avg: 0 };
+            Object.entries(stats).forEach(([name, data]) => {
+              const avg = data.total > 0 ? data.sum / data.total : 0;
+              if (avg > winner.avg) winner = { name, avg };
+            });
+            
+            return winner;
+          }, []);
+
+          const processedData = useMemo(() => {
+            let data = [...rawData];
+            if (filter) {
+                data = data.filter(m => 
+                    m.title.toLowerCase().includes(filter.toLowerCase()) || 
+                    m.genre.toLowerCase().includes(filter.toLowerCase()) ||
+                    m.suggestedBy.toLowerCase().includes(filter.toLowerCase())
+                );
+            }
+            if (sortBy === "rating") data.sort((a, b) => b.cinesdi - a.cinesdi);
+            if (sortBy === "boxoffice") {
+                const getVal = (s) => s.includes("Bilhão") ? 1000 : parseFloat(s.replace(/[^0-9.]/g, ''));
+                data.sort((a, b) => getVal(b.boxOffice) - getVal(a.boxOffice));
+            }
+            if (sortBy === "controversy") {
+                 data.sort((a, b) => Math.abs((b.cinesdi*2) - b.imdb) - Math.abs((a.cinesdi*2) - a.imdb));
+            }
+            return data;
+          }, [filter, sortBy]);
+
+          const avgCinesdi = (rawData.reduce((acc, curr) => acc + curr.cinesdi, 0) / rawData.length).toFixed(1);
+          const avgLeo = (rawData.reduce((acc, curr) => acc + curr.leo, 0) / rawData.length).toFixed(1);
+          const avgArthur = (rawData.reduce((acc, curr) => acc + curr.arthur, 0) / rawData.length).toFixed(1);
+          const avgGustavo = (rawData.reduce((acc, curr) => acc + curr.gustavo, 0) / rawData.length).toFixed(1);
+
+          return (
+            <div className="min-h-screen bg-[#1a1a1a] text-slate-200 font-sans selection:bg-yellow-500 selection:text-black pb-12 overflow-x-hidden">
+              
+              <div className="bg-gradient-to-b from-black to-[#1a1a1a] py-8 px-4 border-b border-slate-800 relative overflow-hidden">
+                <div className="absolute top-0 left-1/4 w-24 h-64 bg-white opacity-5 blur-3xl transform -rotate-12 pointer-events-none"></div>
+                <div className="absolute top-0 right-1/4 w-24 h-64 bg-white opacity-5 blur-3xl transform rotate-12 pointer-events-none"></div>
+                
+                <div className="max-w-6xl mx-auto text-center relative z-10">
+                    <div className="inline-flex items-center justify-center p-3 rounded-full bg-yellow-500/10 border border-yellow-500/30 mb-4">
+                        <Icons.Film size={32} className="text-yellow-500" />
+                    </div>
+                    <h1 className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-yellow-500 to-yellow-600 tracking-tighter mb-2 drop-shadow-lg">
+                        CINESDI CLUB
+                    </h1>
+                    <p className="text-slate-400 text-sm md:text-base font-light tracking-widest uppercase">
+                        Estatísticas & Críticas da Página 1
+                    </p>
+                </div>
+              </div>
+
+              <main className="max-w-6xl mx-auto px-4 py-8">
+                
+                <div className="mb-12 flex flex-col md:flex-row gap-6">
+                    <div className="flex-1 bg-[#252525] p-8 rounded-2xl shadow-2xl border border-slate-800 relative overflow-hidden">
+                        <h2 className="flex items-center gap-2 text-xl font-bold text-white mb-6 border-l-4 border-yellow-500 pl-3 relative z-10">
+                            <Icons.TrendingUp className="text-yellow-500" />
+                            O Veredito dos Membros
+                        </h2>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
+                            <PopcornBucket percentage={Math.round((avgCinesdi/5)*100)} label="Geral" />
+                            <div className="opacity-80 scale-90 hover:scale-100 transition-transform"><PopcornBucket percentage={Math.round((avgLeo/5)*100)} label="Leo" /></div>
+                            <div className="opacity-80 scale-90 hover:scale-100 transition-transform"><PopcornBucket percentage={Math.round((avgArthur/5)*100)} label="Arthur" /></div>
+                            <div className="opacity-80 scale-90 hover:scale-100 transition-transform"><PopcornBucket percentage={Math.round((avgGustavo/5)*100)} label="Gustavo" /></div>
+                        </div>
+                    </div>
+
+                    <div className="md:w-1/3 bg-gradient-to-br from-yellow-600 to-yellow-800 p-8 rounded-2xl shadow-2xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+                        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/diagmonds-light.png')] opacity-20"></div>
+                        <div className="bg-white/20 p-4 rounded-full mb-4 backdrop-blur-sm shadow-inner">
+                            <Icons.Crown size={48} className="text-white drop-shadow-lg" />
+                        </div>
+                        <h3 className="text-yellow-100 uppercase text-xs font-bold tracking-widest mb-1">Curador de Ouro</h3>
+                        <div className="text-3xl font-black text-white mb-2">{curatorStats.name}</div>
+                        <p className="text-yellow-100/80 text-sm leading-tight">
+                            As indicações dele têm a maior média de aprovação do clube ({curatorStats.avg.toFixed(2)}/5)!
+                        </p>
+                    </div>
+                </div>
+
+                <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8 sticky top-2 z-20 bg-[#1a1a1a]/90 backdrop-blur-md p-4 rounded-xl border border-slate-800 shadow-xl">
+                     <div className="relative w-full md:w-96">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><Icons.Search size={18} /></span>
+                        <input 
+                            type="text" 
+                            placeholder="Buscar filme, gênero, quem indicou..." 
+                            className="w-full bg-black border border-slate-700 text-white rounded-full py-2 pl-10 pr-4 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none transition-all"
+                            value={filter}
+                            onChange={(e) => setFilter(e.target.value)}
+                        />
+                        {filter && (
+                            <button onClick={() => setFilter('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white">
+                                <Icons.X size={14} />
+                            </button>
+                        )}
+                     </div>
+
+                     <div className="flex gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
+                        <button onClick={() => setSortBy("recent")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors ${sortBy === 'recent' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>Recentes</button>
+                        <button onClick={() => setSortBy("rating")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors ${sortBy === 'rating' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>Melhor Nota</button>
+                        <button onClick={() => setSortBy("controversy")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors ${sortBy === 'controversy' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>Mais Polêmicos</button>
+                        <button onClick={() => setSortBy("boxoffice")} className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-1 ${sortBy === 'boxoffice' ? 'bg-yellow-500 text-black' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}><Icons.DollarSign size={14}/> Bilheteria</button>
+                     </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {processedData.length > 0 ? (
+                        processedData.map(movie => (
+                            <TicketCard key={movie.id} movie={movie} />
+                        ))
+                    ) : (
+                        <div className="col-span-full text-center py-20 text-slate-500">
+                            <div className="mx-auto mb-4 opacity-20 inline-block"><Icons.Film size={48} /></div>
+                            <p>Nenhum filme encontrado.</p>
+                        </div>
+                    )}
+                </div>
+
+                <div className="mt-20 text-center border-t border-slate-800 pt-8">
+                    <p className="text-xs text-slate-600 uppercase tracking-[0.2em] mb-2">Produced by</p>
+                    <h3 className="text-xl font-bold text-slate-500">CINESDI PRODUCTIONS</h3>
+                </div>
+              </main>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MovieClubCreative />);
+    </script>
+</body>
+</html>
